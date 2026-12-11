@@ -35,7 +35,7 @@
     "npm": "^12"
   },
   "dependencies": {
-    "@aws-sdk/client-sqs": "^3.1184.0",
+    "@aws-sdk/client-sqs": "^3.1185.0",
     "@ministryofjustice/frontend": "^11.1.0",
     "@ministryofjustice/hmpps-audit-client": "2.3.0",
     "@ministryofjustice/hmpps-auth-clients": "^3.1.0",
@@ -89,7 +89,7 @@
     "@types/passport-oauth2": "^1.8.0",
     "@types/superagent": "^8.1.11",
     "@types/supertest": "^7.2.1",
-    "audit-ci": "^7.1.0",
+    "audit-ci": "^7.1.1",
     "aws-sdk-client-mock": "^4.1.0",
     "cookie-session": "^2.1.1",
     "cypress": "^16.5.0",
