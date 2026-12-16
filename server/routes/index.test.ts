@@ -57,7 +57,7 @@ describe('prisoner photos', () => {
     return request(app)
       .get(`/prisoner/${prisonerNumber}/photo.jpeg`)
       .expect('Content-Type', /image\/jpeg/)
-      .expect('Cache-Control', 'private, max-age=86400')
+      .expect('Cache-Control', 'no-store')
       .expect(200)
       .expect(res => {
         expect(prisonApi.getPhoto).toHaveBeenLastCalledWith(prisonerNumber)
@@ -71,7 +71,7 @@ describe('prisoner photos', () => {
     return request(app)
       .get(`/prisoner/${prisonerNumber}/photo.jpeg`)
       .expect('Content-Type', /image\/jpeg/)
-      .expect('Cache-Control', 'private, max-age=86400')
+      .expect('Cache-Control', 'no-store')
       .expect(200)
       .expect(res => {
         expect(prisonApi.getPhoto).toHaveBeenLastCalledWith(prisonerNumber)
