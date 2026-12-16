@@ -8,7 +8,7 @@ import ManageUsersApiClient from '../data/manageUsersApiClient'
 import type { Services } from '../services'
 
 export default function viewRoutes(service: Services): Router {
-  const { hmppsAuthClient } = service
+  const { hmppsAuthClient, highProfilePrisonerService } = service
   const router = Router({ mergeParams: true })
 
   router.get('/' as string, async (req, res) => {
@@ -38,9 +38,14 @@ export default function viewRoutes(service: Services): Router {
       ? nonAssociation.secondPrisonerNumber
       : nonAssociation.firstPrisonerNumber
 
-    const prisoner = await offenderSearchClient.getPrisoner(prisonerNumber)
+    const [prisoner, otherPrisoner] = await highProfilePrisonerService.hideRestrictedDetails(
+      [
+        await offenderSearchClient.getPrisoner(prisonerNumber),
+        await offenderSearchClient.getPrisoner(otherPrisonerNumber),
+      ],
+      user,
+    )
     const prisonerName = nameOfPerson(prisoner)
-    const otherPrisoner = await offenderSearchClient.getPrisoner(otherPrisonerNumber)
     const otherPrisonerName = nameOfPerson(otherPrisoner)
 
     const manageUsersApi = new ManageUsersApiClient()

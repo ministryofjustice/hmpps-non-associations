@@ -113,7 +113,7 @@ function makeTableHead(
 }
 
 export default function listRoutes(service: Services): Router {
-  const { hmppsAuthClient } = service
+  const { hmppsAuthClient, highProfilePrisonerService } = service
   const router = Router({ mergeParams: true })
 
   router.get(['/', '/closed'], async (req, res) => {
@@ -127,7 +127,10 @@ export default function listRoutes(service: Services): Router {
 
     const systemToken = await hmppsAuthClient.getToken(user.username)
     const offenderSearchClient = new OffenderSearchClient(systemToken)
-    const prisoner = await offenderSearchClient.getPrisoner(prisonerNumber)
+    const [prisoner] = await highProfilePrisonerService.hideRestrictedDetails(
+      [await offenderSearchClient.getPrisoner(prisonerNumber)],
+      user,
+    )
     const prisonerName = nameOfPerson(prisoner)
 
     const tableHeads: Partial<Record<Table, HeaderCell[]>> = {}
@@ -146,6 +149,11 @@ export default function listRoutes(service: Services): Router {
           includeOtherPrisons: true,
         })
         nonAssociationsList = await lookupStaffInNonAssociations(manageUsersApi, systemToken, nonAssociationsList)
+        nonAssociationsList = await highProfilePrisonerService.hideRestrictedDetailsInList(
+          nonAssociationsList,
+          prisoner,
+          user,
+        )
         nonAssociationGroups = groupListByLocation(nonAssociationsList)
 
         if (nonAssociationGroups.type === 'threeGroups') {

@@ -42,6 +42,7 @@
     "@ministryofjustice/hmpps-azure-telemetry": "^2.0.0",
     "@ministryofjustice/hmpps-monitoring": "^2.2.0",
     "@ministryofjustice/hmpps-non-associations-api": "^1.0.1",
+    "@ministryofjustice/hmpps-prison-permissions-lib": "6.0.0",
     "@ministryofjustice/hmpps-rest-client": "^2.3.0",
     "bunyan": "^1.8.15",
     "bunyan-format": "^0.2.1",

@@ -31,6 +31,10 @@ const auditConfig = (): AuditClientConfig => {
   }
 }
 
+// Hides where high-profile prisoners are held from users who do not have that prison in their caseloads.
+// Needs the Permissions API, and ROLE_PERMISSIONS_API__HIGH_PROFILE_PRISONERS__RO on the system client.
+const highProfilePrisonersEnabled = get('HIGH_PROFILE_PRISONERS_ENABLED', 'false') === 'true'
+
 export default {
   productId: get('PRODUCT_ID', 'UNASSIGNED', requiredInProduction),
   buildNumber: get('BUILD_NUMBER', '2023-05-18.1.39b1b24', requiredInProduction),
@@ -127,6 +131,19 @@ export default {
       },
       agent: new AgentConfig(Number(get('HMPPS_NON_ASSOCIATIONS_API_TIMEOUT_RESPONSE', 60000))),
     },
+    permissions: {
+      url: get(
+        'PERMISSIONS_API_URL',
+        'http://localhost:8084',
+        highProfilePrisonersEnabled ? requiredInProduction : notRequiredInProduction,
+      ),
+      healthPath: '/health/ping',
+      timeout: {
+        response: Number(get('PERMISSIONS_API_TIMEOUT_RESPONSE', 5000)),
+        deadline: Number(get('PERMISSIONS_API_TIMEOUT_DEADLINE', 5000)),
+      },
+      agent: new AgentConfig(Number(get('PERMISSIONS_API_TIMEOUT_RESPONSE', 5000))),
+    },
     frontendComponents: {
       url: get('COMPONENT_API_URL', 'http://localhost:8083', requiredInProduction),
       healthPath: '/ping',
@@ -139,6 +156,9 @@ export default {
   },
   sqs: {
     audit: auditConfig(),
+  },
+  features: {
+    highProfilePrisonersEnabled,
   },
   googleAnalyticsMeasurementId: get('GOOGLE_ANALYTICS_MEASUREMENT_ID', ''),
   teamEmail: get('TEAM_EMAIL', 'info@digital.justice.gov.uk'),

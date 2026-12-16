@@ -19,6 +19,8 @@ generic-service:
     OFFENDER_SEARCH_API_URL: "https://prisoner-search-dev.prison.service.justice.gov.uk"
     HMPPS_NON_ASSOCIATIONS_API_URL: "https://non-associations-api-dev.hmpps.service.justice.gov.uk"
     COMPONENT_API_URL: "https://frontend-components-dev.hmpps.service.justice.gov.uk"
+    PERMISSIONS_API_URL: "https://permissions-api-dev.hmpps.service.justice.gov.uk"
+    HIGH_PROFILE_PRISONERS_ENABLED: "true"
 
     INGRESS_URL: "https://non-associations-dev.hmpps.service.justice.gov.uk"
     DPS_URL: "https://digital-dev.prison.service.justice.gov.uk"

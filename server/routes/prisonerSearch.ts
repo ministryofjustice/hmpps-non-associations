@@ -42,7 +42,7 @@ const tableColumns: SortableTableColumns<
 ]
 
 export default function prisonerSearchRoutes(service: Services): Router {
-  const { hmppsAuthClient } = service
+  const { hmppsAuthClient, highProfilePrisonerService } = service
   const router = Router({ mergeParams: true })
 
   const formId = 'search' as const
@@ -141,6 +141,7 @@ export default function prisonerSearchRoutes(service: Services): Router {
             response.totalElements -= 1
             return false
           })
+          response.content = await highProfilePrisonerService.hideRestrictedDetails(response.content, user)
 
           const api = new NonAssociationsApi(systemToken)
           const openNonAssociations = await api.listNonAssociationsBetween([

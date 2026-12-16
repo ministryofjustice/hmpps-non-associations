@@ -1,5 +1,12 @@
 import { mockNonAssociation } from '../../server/data/testData/nonAssociationsApi'
-import { davidJones, fredMills, joePeters, maxClarke, walterSmith } from '../../server/data/testData/offenderSearch'
+import {
+  andrewBrown,
+  davidJones,
+  fredMills,
+  joePeters,
+  maxClarke,
+  walterSmith,
+} from '../../server/data/testData/offenderSearch'
 import Page from '../pages/page'
 import AddPage from '../pages/nonAssociations/add'
 import AddConfirmationPage from '../pages/nonAssociations/addConfirmation'
@@ -139,5 +146,40 @@ context('Add non-association page', () => {
       expect(joePetersRow[4]).to.contain('Outside')
       expect(joePetersRow[5]).to.contain('Select prisoner')
     })
+  })
+
+  it('should hide where a high-profile prisoner outside the user’s caseloads is held but still allow selecting them', () => {
+    cy.task('stubHighProfilePrisoners', { highProfilePrisoners: [walterSmith.prisonerNumber] })
+    cy.task('stubOffenderSearchResultsGlobally', {
+      results: [andrewBrown, walterSmith],
+    })
+    cy.task('stubListNonAssociationsBetween', {
+      prisonerNumbers: [davidJones.prisonerNumber, andrewBrown.prisonerNumber, walterSmith.prisonerNumber],
+    })
+
+    listPage.addButton.click()
+
+    const prisonerSearchPage = Page.verifyOnPage(PrisonerSearchPage)
+    prisonerSearchPage.scopeRadioButtons.eq(1).click()
+    prisonerSearchPage.inputField.type('something')
+    prisonerSearchPage.searchButton.click()
+
+    prisonerSearchPage.tableRowContents.then(rows => {
+      expect(rows).to.have.length(2)
+      const [andrewBrownRow, walterSmithRow] = rows
+
+      expect(andrewBrownRow[1]).to.contain('Brown, Andrew')
+      expect(andrewBrownRow[3]).to.contain('2-4-001')
+      expect(andrewBrownRow[4]).to.contain('Leeds')
+
+      expect(walterSmithRow[1]).to.contain('Smith, Walter')
+      expect(walterSmithRow[2]).to.contain(walterSmith.prisonerNumber)
+      expect(walterSmithRow[3]).to.equal('Restricted')
+      expect(walterSmithRow[4]).to.equal('Restricted')
+      expect(walterSmithRow[5]).to.contain('Select prisoner')
+    })
+
+    prisonerSearchPage.getSelectLinkForRow(1).click()
+    Page.verifyOnPage(AddPage)
   })
 })
