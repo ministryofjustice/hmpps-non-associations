@@ -83,6 +83,9 @@ export default class HighProfilePrisonerService {
    * Non-associations are normally grouped by whether they are in the same prison as the key prisoner. When the key
    * prisoner is outside the user’s caseloads, that grouping would reveal where a restricted prisoner is held, so the
    * prison ID is removed from the list to put everyone who is in a prison into one group.
+   *
+   * Otherwise the list takes its prison ID from the key prisoner, because that is the one checked here: the list is
+   * loaded separately, so could have a different prison if the key prisoner has just moved.
    */
   async hideRestrictedDetailsInList(
     list: NonAssociationsList,
@@ -99,7 +102,8 @@ export default class HighProfilePrisonerService {
 
     return {
       ...list,
-      ...(groupingWouldReveal && { prisonId: undefined, prisonName: undefined, cellLocation: undefined }),
+      ...(groupingWouldReveal && { prisonName: undefined, cellLocation: undefined }),
+      prisonId: groupingWouldReveal ? undefined : keyPrisoner.prisonId,
       nonAssociations: list.nonAssociations.map((nonAssociation, index) => ({
         ...nonAssociation,
         otherPrisonerDetails: otherPrisoners[index],

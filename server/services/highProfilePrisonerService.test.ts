@@ -132,6 +132,15 @@ describe('HighProfilePrisonerService', () => {
       expect(result.nonAssociations).toEqual(list.nonAssociations)
     })
 
+    it('uses the prison that was checked if the key prisoner moved before the list was loaded', async () => {
+      const list = mockNonAssociationsList(keyPrisonerOutsideCaseloads, [{ prisoner: andrewBrown }])
+
+      const result = await service.hideRestrictedDetailsInList(list, davidJones, user)
+
+      expect(list.prisonId).toEqual('LEI')
+      expect(result.prisonId).toEqual('MDI')
+    })
+
     it.each([transferPrisonId, outsidePrisonId, 'LEI'])(
       'does not change the list if nobody is restricted and the key prisoner’s prison is %s',
       async prisonId => {
