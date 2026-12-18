@@ -21,6 +21,7 @@ import {
 import routes from '../index'
 import type { Caseload } from '../../data/nomisUserRolesApi'
 import type { Services } from '../../services'
+import HighProfilePrisonerService from '../../services/highProfilePrisonerService'
 import routeUrls from '../../services/routeUrls'
 
 jest.mock('@ministryofjustice/hmpps-auth-clients')
@@ -113,6 +114,10 @@ export function appWithAllRoutes({
 }): Express {
   // eslint-disable-next-line no-param-reassign
   services.routeUrls = routeUrls
+  // eslint-disable-next-line no-param-reassign
+  services.highProfilePrisonerService ??= new HighProfilePrisonerService({
+    checkHighProfilePrisonerStatuses: async () => new Set(),
+  })
   // eslint-disable-next-line no-param-reassign
   services.hmppsAuthClient = new AuthenticationClient(undefined, undefined, undefined) // NB: this class is mocked
   ;(services.hmppsAuthClient.getToken as jest.Mock).mockResolvedValue(mockSystemToken)

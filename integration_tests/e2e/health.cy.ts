@@ -10,6 +10,7 @@ context('Healthcheck', () => {
       cy.task('stubPrisonApiPing')
       cy.task('stubOffenderSearchPing')
       cy.task('stubNonAssociationsApiPing')
+      cy.task('stubPermissionsApiPing')
     })
 
     it('Health check page is visible', () => {

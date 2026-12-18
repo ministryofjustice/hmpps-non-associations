@@ -8,7 +8,10 @@ import config from '../config'
 export default function setUpHealthChecks(applicationInfo: ApplicationInfo): Router {
   const router = express.Router()
 
-  const apiConfig = Object.entries(config.apis)
+  // The Permissions API is only called when the high-profile prisoner check is switched on
+  const apiConfig = Object.entries(config.apis).filter(
+    ([name]) => name !== 'permissions' || config.features.highProfilePrisonersEnabled,
+  )
 
   const middleware = monitoringMiddleware({
     applicationInfo,

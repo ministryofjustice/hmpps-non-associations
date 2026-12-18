@@ -11,6 +11,7 @@ import prisonApi from './integration_tests/mockApis/prisonApi'
 import offenderSearchApi from './integration_tests/mockApis/offenderSearchApi'
 import nonAssociationsApi from './integration_tests/mockApis/nonAssociationsApi'
 import frontendComponents from './integration_tests/mockApis/frontendComponents'
+import permissionsApi from './integration_tests/mockApis/permissionsApi'
 
 function createToken({ roles }: { roles: string[] }) {
   // authorities in the session are always prefixed by ROLE.
@@ -58,6 +59,7 @@ export default defineConfig({
         ...offenderSearchApi,
         ...nonAssociationsApi,
         ...frontendComponents,
+        ...permissionsApi,
       })
     },
     baseUrl: 'http://localhost:3007',

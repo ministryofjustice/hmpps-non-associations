@@ -29,6 +29,7 @@ Cypress.Commands.add('resetBasicStubs', ({ roles = defaultRoles }: { roles?: str
   cy.task('stubNomisUserCaseloads')
   cy.task('stubFallbackHeaderAndFooter')
   cy.task('stubAuditSqs')
+  cy.task('stubHighProfilePrisoners')
 })
 
 Cypress.Commands.add('verifyAuditEvents', (events: object[]) => {

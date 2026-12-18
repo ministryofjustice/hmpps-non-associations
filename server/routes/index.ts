@@ -2,6 +2,7 @@ import flash from 'connect-flash'
 import { Router } from 'express'
 
 import config from '../config'
+import { OffenderSearchClient } from '../data/offenderSearch'
 import PrisonApi from '../data/prisonApi'
 import flashMessages from '../middleware/flashMessages'
 import type { Services } from '../services'
@@ -34,11 +35,19 @@ export default function routes(services: Services): Router {
 
     const { user } = res.locals
     const systemToken = await hmppsAuthClient.getToken(user.username)
+
+    // Permission must be checked every time: the prisoner can move and the user or their caseloads can change
+    res.setHeader('Cache-Control', 'no-store')
+
+    const prisoner = await new OffenderSearchClient(systemToken).getPrisoner(prisonerNumber)
+    if (!user.permissions?.canViewProfile(prisoner)) {
+      res.sendFile('images/prisoner.jpeg', { root: services.applicationInfo.assetsPath })
+      return
+    }
+
     const prisonApi = new PrisonApi(systemToken)
     const photoData = await prisonApi.getPhoto(prisonerNumber)
 
-    const oneDay = 86400 as const
-    res.setHeader('Cache-Control', `private, max-age=${oneDay}`)
     res.setHeader('Content-Type', 'image/jpeg')
 
     if (!photoData) {
