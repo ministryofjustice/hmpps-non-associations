@@ -1,28 +1,29 @@
 import type ManageUsersApiClient from '../manageUsersApiClient'
-import type { User } from '../manageUsersApiClient'
+import type { PrisonUser } from '../manageUsersApiClient'
 
-export const staffMary: User = {
-  username: 'abc12a',
-  name: 'MARY JOHNSON',
-  active: true,
-  authSource: 'nomis',
+export const staffMary: PrisonUser = {
+  username: 'ABC12A',
+  firstName: 'MARY',
+  lastName: 'JOHNSON',
 }
 
-export const staffMark: User = {
-  username: 'cde87s',
-  name: 'MARK SIMMONS',
-  active: true,
-  authSource: 'nomis',
+export const staffMark: PrisonUser = {
+  username: 'CDE87S',
+  firstName: 'MARK',
+  lastName: 'SIMMONS',
 }
 
-export const staffBarry: User = {
-  username: 'lev79n',
-  name: 'BARRY HARRISON',
-  active: true,
-  authSource: 'nomis',
+export const staffBarry: PrisonUser = {
+  username: 'LEV79N',
+  firstName: 'BARRY',
+  lastName: 'HARRISON',
 }
 
-export const mockGetUserByUsername: ManageUsersApiClient['getUserByUsername'] = (_systemToken, username) => {
-  const user = [staffMary, staffMark, staffBarry].find(staff => staff.username === username)
-  return Promise.resolve(user ?? null)
+/** Like the real API, leaves out usernames that do not belong to prison staff */
+export const mockGetPrisonUsersByUsernames: ManageUsersApiClient['getPrisonUsersByUsernames'] = (
+  _systemToken,
+  usernames,
+) => {
+  const users = [staffMary, staffMark, staffBarry].filter(staff => usernames.includes(staff.username))
+  return Promise.resolve(Object.fromEntries(users.map(user => [user.username, user])))
 }

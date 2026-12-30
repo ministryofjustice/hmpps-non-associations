@@ -34,7 +34,8 @@ import {
   joePeters,
   nathanLost,
 } from './testData/offenderSearch'
-import { mockGetUserByUsername } from './testData/manageUsers'
+import { mockGetPrisonUsersByUsernames } from './testData/manageUsers'
+import { mockRestClientError } from './testData/restClientError'
 
 jest.mock('./manageUsersApiClient')
 
@@ -52,15 +53,15 @@ describe('Non-associations API REST client', () => {
     })
 
     afterEach(() => {
-      manageUsersApi.getUserByUsername.mockReset()
+      manageUsersApi.getPrisonUsersByUsernames.mockReset()
     })
 
     describe('of non-associations', () => {
       it('works for open non-associations', async () => {
         const nonAssociation = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber)
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(1)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         // authorisedBy was free text, not looked up
         expect(processedNonAssociation.authorisedBy).toEqual('Someone from security')
         expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
@@ -69,9 +70,9 @@ describe('Non-associations API REST client', () => {
 
       it('works for closed non-associations', async () => {
         const nonAssociation = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber, true)
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         // authorisedBy was free text, not looked up
         expect(processedNonAssociation.authorisedBy).toEqual('Someone from security')
         expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
@@ -86,7 +87,7 @@ describe('Non-associations API REST client', () => {
           closedBy: 'NON_ASSOCIATIONS_API',
         }
         const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+        expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
         // authorisedBy was free text, not looked up
         expect(processedNonAssociation.authorisedBy).toEqual('NON_ASSOCIATIONS_API')
         expect(processedNonAssociation.updatedBy).toEqual('System')
@@ -96,13 +97,13 @@ describe('Non-associations API REST client', () => {
 
     describe('of non-association lists', () => {
       it('works for open non-associations', async () => {
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         const processedNonAssociations = await lookupStaffInNonAssociations(
           manageUsersApi,
           systemToken,
           davidJones2OpenNonAssociations,
         )
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         // authorisedBy was free text, not looked up
         expect(processedNonAssociations.nonAssociations[0].authorisedBy).toEqual('abc12a')
         expect(processedNonAssociations.nonAssociations[0].updatedBy).toEqual('Mary Johnson')
@@ -114,13 +115,13 @@ describe('Non-associations API REST client', () => {
       })
 
       it('works for closed non-associations', async () => {
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         const processedNonAssociations = await lookupStaffInNonAssociations(
           manageUsersApi,
           systemToken,
           davidJones2ClosedNonAssociations,
         )
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(3)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         // authorisedBy was free text, not looked up
         expect(processedNonAssociations.nonAssociations[0].authorisedBy).toEqual('abc12a')
         expect(processedNonAssociations.nonAssociations[0].updatedBy).toEqual('Mary Johnson')
@@ -151,7 +152,7 @@ describe('Non-associations API REST client', () => {
           systemToken,
           nonAssociationsList,
         )
-        expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+        expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
         // authorisedBy was free text, not looked up
         expect(processedNonAssociations.nonAssociations[0].authorisedBy).toEqual('NON_ASSOCIATIONS_API')
         expect(processedNonAssociations.nonAssociations[0].updatedBy).toEqual('System')
@@ -162,12 +163,44 @@ describe('Non-associations API REST client', () => {
     describe('caching', () => {
       it('remembers names between lookups', async () => {
         const nonAssociation = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber, true)
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
         const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
         expect(processedNonAssociation.closedBy).toEqual('Mary Johnson')
+      })
+
+      it('only looks up names that are not already remembered', async () => {
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
+        const open = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber)
+        await lookupStaffInNonAssociation(manageUsersApi, systemToken, open)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenLastCalledWith(systemToken, ['CDE87S'])
+
+        const closed = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber, true)
+        const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, closed)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenLastCalledWith(systemToken, ['ABC12A'])
+        expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
+        expect(processedNonAssociation.closedBy).toEqual('Mary Johnson')
+      })
+
+      it('looks names up again after an hour', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-30T12:00:00Z') })
+        try {
+          const nonAssociation = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber)
+          manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
+          await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
+
+          jest.setSystemTime(new Date('2026-12-30T12:59:59Z'))
+          await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+
+          jest.setSystemTime(new Date('2026-12-30T13:00:00Z'))
+          await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(2)
+        } finally {
+          jest.useRealTimers()
+        }
       })
 
       it('remembers users that were not found', async () => {
@@ -175,22 +208,22 @@ describe('Non-associations API REST client', () => {
           ...mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber),
           updatedBy: 'unknown',
         }
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
         const processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(1)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
         expect(processedNonAssociation.updatedBy).toEqual('unknown')
       })
 
-      it('does not remember errors', async () => {
+      it.each([403, 404, 500])('does not remember anyone as missing when the lookup fails with %s', async status => {
         const nonAssociation = mockNonAssociation(davidJones.prisonerNumber, fredMills.prisonerNumber)
-        manageUsersApi.getUserByUsername.mockRejectedValueOnce(new Error('Internal Server Error'))
+        manageUsersApi.getPrisonUsersByUsernames.mockRejectedValueOnce(mockRestClientError(status))
         let processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
         expect(processedNonAssociation.updatedBy).toEqual('cde87s')
 
-        manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
         processedNonAssociation = await lookupStaffInNonAssociation(manageUsersApi, systemToken, nonAssociation)
-        expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
+        expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(2)
         expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
       })
     })

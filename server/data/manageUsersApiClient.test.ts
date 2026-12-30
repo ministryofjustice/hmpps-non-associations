@@ -34,33 +34,32 @@ describe('manageUsersApiClient', () => {
     })
   })
 
-  describe('getUserByUsername', () => {
+  describe('getPrisonUsersByUsernames', () => {
     const systemToken = 'system-token'
-    const { username } = staffMary
 
-    it('returns the user', async () => {
+    it('returns the prison users that were found', async () => {
+      const response = { ABC12A: staffMary }
       fakeManageUsersApiClient
-        .get(`/users/${username}`)
+        .post('/prisonusers/find-by-usernames', ['ABC12A', 'UNKNOWN'])
         .matchHeader('authorization', `Bearer ${systemToken}`)
-        .reply(200, staffMary)
+        .reply(200, response)
 
-      const output = await manageUsersApiClient.getUserByUsername(systemToken, username)
-      expect(output).toEqual(staffMary)
+      const output = await manageUsersApiClient.getPrisonUsersByUsernames(systemToken, ['ABC12A', 'UNKNOWN'])
+      expect(output).toEqual(response)
     })
 
-    it('returns null if not found', async () => {
-      fakeManageUsersApiClient.get(`/users/${username}`).reply(404)
+    it('tries again after a brief fault', async () => {
+      const response = { MARY_GEN: { username: 'MARY_GEN', firstName: 'Mary', lastName: 'Smith' } }
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(503)
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(200, response)
 
-      const output = await manageUsersApiClient.getUserByUsername(systemToken, username)
-      expect(output).toBeNull()
+      await expect(manageUsersApiClient.getPrisonUsersByUsernames(systemToken, ['MARY_GEN'])).resolves.toEqual(response)
     })
 
-    it('throws when it receives another error', async () => {
-      fakeManageUsersApiClient.get(`/users/${username}`).thrice().reply(500)
+    it.each([403, 404, 500])('throws when the API responds with %s', async status => {
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').times(3).reply(status)
 
-      await expect(manageUsersApiClient.getUserByUsername(systemToken, username)).rejects.toThrow(
-        'Internal Server Error',
-      )
+      await expect(manageUsersApiClient.getPrisonUsersByUsernames(systemToken, ['ABC12A'])).rejects.toThrow()
     })
   })
 })

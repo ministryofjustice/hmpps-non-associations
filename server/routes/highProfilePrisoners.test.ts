@@ -50,7 +50,7 @@ describe('High-profile prisoners outside the user’s caseloads', () => {
     nonAssociationsApi = NonAssociationsApi.prototype as jest.Mocked<NonAssociationsApi>
     offenderSearchClient = OffenderSearchClient.prototype as jest.Mocked<OffenderSearchClient>
     const manageUsersApi = ManageUsersApiClient.prototype as jest.Mocked<ManageUsersApiClient>
-    manageUsersApi.getUserByUsername.mockResolvedValue(null)
+    manageUsersApi.getPrisonUsersByUsernames.mockResolvedValue({})
   })
 
   afterEach(() => {

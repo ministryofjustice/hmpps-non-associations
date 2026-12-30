@@ -23,7 +23,7 @@ import {
   joePeters,
   mockGetPrisoner,
 } from '../data/testData/offenderSearch'
-import { mockGetUserByUsername } from '../data/testData/manageUsers'
+import { mockGetPrisonUsersByUsernames } from '../data/testData/manageUsers'
 import { mockRestClientError } from '../data/testData/restClientError'
 
 jest.mock('@ministryofjustice/hmpps-non-associations-api', () => {
@@ -83,7 +83,7 @@ describe('View non-association details page', () => {
       .expect(res => {
         expect(res.text).not.toContain('Jones, David')
         expect(offenderSearchClient.getPrisoner).toHaveBeenCalledTimes(1)
-        expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+        expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
       })
   })
 
@@ -97,7 +97,7 @@ describe('View non-association details page', () => {
         expect(res.text).not.toContain('Jones, David')
         expect(nonAssociationsApi.getNonAssociation).toHaveBeenCalledTimes(1)
         expect(offenderSearchClient.getPrisoner).not.toHaveBeenCalled()
-        expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+        expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
       })
   })
 
@@ -112,20 +112,23 @@ describe('View non-association details page', () => {
         expect(res.text).not.toContain('Jones, David')
         expect(nonAssociationsApi.getNonAssociation).toHaveBeenCalledTimes(1)
         expect(offenderSearchClient.getPrisoner).not.toHaveBeenCalled()
-        expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+        expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
       })
   })
 
   describe('details', () => {
     beforeEach(() => {
       offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     function expectCommonDetails(res: request.Response): void {
       expect(nonAssociationsApi.getNonAssociation).toHaveBeenCalledWith(nonAssociation.id)
       expect(offenderSearchClient.getPrisoner).toHaveBeenCalledTimes(2)
-      expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'cde87s')
+      expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(
+        mockSystemToken,
+        expect.arrayContaining(['CDE87S']),
+      )
 
       expect(res.text).toContain('Jones, David')
 
@@ -277,7 +280,7 @@ describe('View non-association details page', () => {
   describe('location', () => {
     beforeEach(() => {
       offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     describe('of key prisoner', () => {
@@ -375,7 +378,7 @@ describe('View non-association details page', () => {
     ({ prisonerNumber: p1, otherPrisonerNumber: p2 }) => {
       const na = mockNonAssociation(p1, p2)
       offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
       nonAssociationsApi.getNonAssociation.mockResolvedValueOnce(na)
 
       return request(app)
@@ -416,7 +419,7 @@ describe('View non-association details page', () => {
         userSupplier: () => user,
       })
       offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
       nonAssociationsApi.getNonAssociation.mockResolvedValueOnce(na)
 
       return request(app)
@@ -441,7 +444,7 @@ describe('View non-association details page', () => {
       updatedBy: 'NON_ASSOCIATIONS_API',
     })
     offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-    manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+    manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
     return request(app)
       .get(routeUrls.view(otherPrisonerNumber, nonAssociation.id))
@@ -456,7 +459,7 @@ describe('View non-association details page', () => {
   it('should show authoriser username when prison api returned an error', () => {
     nonAssociationsApi.getNonAssociation.mockResolvedValueOnce(nonAssociation)
     offenderSearchClient.getPrisoner.mockImplementation(mockGetPrisoner)
-    manageUsersApi.getUserByUsername.mockRejectedValueOnce(mockRestClientError(500))
+    manageUsersApi.getPrisonUsersByUsernames.mockRejectedValueOnce(mockRestClientError(500))
 
     return request(app)
       .get(routeUrls.view(otherPrisonerNumber, nonAssociation.id))

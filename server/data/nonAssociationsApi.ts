@@ -10,9 +10,10 @@ import {
 
 import logger from '../../logger'
 import config from '../config'
-import { convertToTitleCase } from '../utils/utils'
+import { nameOfPerson } from '../utils/utils'
 import { transferPrisonId, outsidePrisonId } from './constants'
 import type ManageUsersApiClient from './manageUsersApiClient'
+import type { PrisonUser } from './manageUsersApiClient'
 
 export const maxCommentLength = 240 as const
 
@@ -32,7 +33,7 @@ const staffNameCacheMaxSize = 10_000
 
 /**
  * Staff display names by username, shared across requests to avoid looking up the same people on every page.
- * Users that are not found are remembered as null.
+ * Usernames that do not belong to prison staff are remembered as null.
  */
 const staffNameCache = new Map<string, { name: string | null; expires: number }>()
 
@@ -41,33 +42,19 @@ export function clearStaffNameCache(): void {
   staffNameCache.clear()
 }
 
-async function lookupStaffName(
-  manageUsersApi: ManageUsersApiClient,
-  systemToken: string,
-  username: string,
-): Promise<string | null> {
-  const now = Date.now()
-  const cached = staffNameCache.get(username)
-  if (cached && cached.expires > now) {
-    return cached.name
-  }
-
-  const user = await manageUsersApi.getUserByUsername(systemToken, username)
-  const name = user?.name ? convertToTitleCase(user.name) : null
-
+function rememberStaffName(username: string, name: string | null): void {
   // Map keeps insertion order, so remove any expired entry for this user first to move it to the end (newest);
   // then if full, make room by forgetting the first (oldest) entry
   staffNameCache.delete(username)
   if (staffNameCache.size >= staffNameCacheMaxSize) {
     staffNameCache.delete(staffNameCache.keys().next().value)
   }
-  staffNameCache.set(username, { name, expires: now + staffNameCacheMilliseconds })
-  return name
+  staffNameCache.set(username, { name, expires: Date.now() + staffNameCacheMilliseconds })
 }
 
 /**
- * Looks up staff display names from Manage Users
- * @returns map of username to display name; usernames that could not be found are missing
+ * Looks up prison staff display names from Manage Users
+ * @returns map of username to display name; usernames that could not be found or looked up are missing
  */
 async function getStaffNamesMap(
   manageUsersApi: ManageUsersApiClient,
@@ -75,19 +62,44 @@ async function getStaffNamesMap(
   staffUsernameSet: Set<string>,
 ): Promise<Map<string, string>> {
   const staffNamesMap = new Map<string, string>()
-  const staffUsernames = Array.from(staffUsernameSet).filter(username => username)
-  await Promise.allSettled(
-    staffUsernames.map(async username => {
-      if (systemUsernames.includes(username)) {
-        staffNamesMap.set(username, systemUserName)
-        return
-      }
-      const name = await lookupStaffName(manageUsersApi, systemToken, username)
+  const usernamesToLookUp: string[] = []
+
+  staffUsernameSet.forEach(username => {
+    if (!username) {
+      return
+    }
+    const cached = staffNameCache.get(username)
+    if (systemUsernames.includes(username)) {
+      staffNamesMap.set(username, systemUserName)
+    } else if (!cached || cached.expires <= Date.now()) {
+      usernamesToLookUp.push(username)
+    } else if (cached.name) {
+      staffNamesMap.set(username, cached.name)
+    }
+  })
+
+  if (usernamesToLookUp.length) {
+    let prisonUsers: Record<string, PrisonUser>
+    try {
+      prisonUsers = await manageUsersApi.getPrisonUsersByUsernames(
+        systemToken,
+        usernamesToLookUp.map(username => username.toUpperCase()),
+      )
+    } catch {
+      // The page is still useful without staff names, and the API client has already logged the error.
+      // Nothing is remembered, so the next page view tries again.
+      return staffNamesMap
+    }
+    usernamesToLookUp.forEach(username => {
+      const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
+      const name = user ? nameOfPerson(user) : null
+      rememberStaffName(username, name)
       if (name) {
         staffNamesMap.set(username, name)
       }
-    }),
-  )
+    })
+  }
+
   return staffNamesMap
 }
 
