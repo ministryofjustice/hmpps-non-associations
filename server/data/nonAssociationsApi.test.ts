@@ -227,6 +227,65 @@ describe('Non-associations API REST client', () => {
         expect(processedNonAssociation.updatedBy).toEqual('Mark Simmons')
       })
     })
+
+    describe('of long lists', () => {
+      /** A list in which every non-association was last updated by a different member of staff */
+      function listUpdatedBy(staffCount: number): NonAssociationsList {
+        const list = mockNonAssociationsList(davidJones, [{ prisoner: fredMills }])
+        const [nonAssociation] = list.nonAssociations
+        return {
+          ...list,
+          nonAssociations: Array.from({ length: staffCount }, (_, index) => ({
+            ...nonAssociation,
+            updatedBy: `staff${index}`,
+          })) as NonAssociationsList['nonAssociations'],
+        }
+      }
+
+      const findEveryone = async (_token: string, usernames: string[]) =>
+        Object.fromEntries(
+          usernames.map(username => [username, { username, firstName: 'STAFF', lastName: username.slice(5) }]),
+        )
+
+      const batchSizes = () =>
+        manageUsersApi.getPrisonUsersByUsernames.mock.calls.map(([, usernames]) => usernames.length)
+
+      it.each([
+        { staffCount: 500, expected: [500] },
+        { staffCount: 501, expected: [500, 1] },
+        { staffCount: 1201, expected: [500, 500, 201] },
+      ])('looks up $staffCount staff in batches of at most 500', async ({ staffCount, expected }) => {
+        manageUsersApi.getPrisonUsersByUsernames.mockImplementation(findEveryone)
+        const { nonAssociations } = await lookupStaffInNonAssociations(
+          manageUsersApi,
+          systemToken,
+          listUpdatedBy(staffCount),
+        )
+        expect(batchSizes()).toEqual(expected)
+        expect(nonAssociations.map(({ updatedBy }) => updatedBy)).toEqual(
+          Array.from({ length: staffCount }, (_, index) => `Staff ${index}`),
+        )
+      })
+
+      it('keeps the names from batches that succeed and only tries the failed batch again', async () => {
+        manageUsersApi.getPrisonUsersByUsernames
+          .mockImplementationOnce(findEveryone)
+          .mockRejectedValueOnce(mockRestClientError(500))
+          .mockImplementation(findEveryone)
+        const list = listUpdatedBy(1201)
+
+        let { nonAssociations } = await lookupStaffInNonAssociations(manageUsersApi, systemToken, list)
+        expect(nonAssociations[0].updatedBy).toEqual('Staff 0')
+        expect(nonAssociations[500].updatedBy).toEqual('staff500')
+        expect(nonAssociations[999].updatedBy).toEqual('staff999')
+        expect(nonAssociations[1000].updatedBy).toEqual('Staff 1000')
+
+        manageUsersApi.getPrisonUsersByUsernames.mockClear()
+        ;({ nonAssociations } = await lookupStaffInNonAssociations(manageUsersApi, systemToken, list))
+        expect(batchSizes()).toEqual([500])
+        expect(nonAssociations[500].updatedBy).toEqual('Staff 500')
+      })
+    })
   })
 
   describe('grouping locations of non-association lists', () => {

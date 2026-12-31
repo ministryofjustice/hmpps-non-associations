@@ -30,6 +30,8 @@ const systemUserName = 'System'
 const staffNameCacheMilliseconds = 60 * 60 * 1000
 /** Most staff names remembered at once; the oldest is forgotten first */
 const staffNameCacheMaxSize = 10_000
+/** Most usernames sent in one lookup; the NOMIS database refuses more than 1,000 */
+const staffNameLookupMaxSize = 500
 
 /**
  * Staff display names by username, shared across requests to avoid looking up the same people on every page.
@@ -78,27 +80,34 @@ async function getStaffNamesMap(
     }
   })
 
-  if (usernamesToLookUp.length) {
-    let prisonUsers: Record<string, PrisonUser>
-    try {
-      prisonUsers = await manageUsersApi.getPrisonUsersByUsernames(
-        systemToken,
-        usernamesToLookUp.map(username => username.toUpperCase()),
-      )
-    } catch {
-      // The page is still useful without staff names, and the API client has already logged the error.
-      // Nothing is remembered, so the next page view tries again.
-      return staffNamesMap
-    }
-    usernamesToLookUp.forEach(username => {
-      const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
-      const name = user ? nameOfPerson(user) : null
-      rememberStaffName(username, name)
-      if (name) {
-        staffNamesMap.set(username, name)
-      }
-    })
+  const batches: string[][] = []
+  for (let start = 0; start < usernamesToLookUp.length; start += staffNameLookupMaxSize) {
+    batches.push(usernamesToLookUp.slice(start, start + staffNameLookupMaxSize))
   }
+
+  await Promise.all(
+    batches.map(async batch => {
+      let prisonUsers: Record<string, PrisonUser>
+      try {
+        prisonUsers = await manageUsersApi.getPrisonUsersByUsernames(
+          systemToken,
+          batch.map(username => username.toUpperCase()),
+        )
+      } catch {
+        // The page is still useful without these staff names, and the API client has already logged the error.
+        // Nothing in this batch is remembered, so the next page view tries it again.
+        return
+      }
+      batch.forEach(username => {
+        const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
+        const name = user ? nameOfPerson(user) : null
+        rememberStaffName(username, name)
+        if (name) {
+          staffNamesMap.set(username, name)
+        }
+      })
+    }),
+  )
 
   return staffNamesMap
 }
