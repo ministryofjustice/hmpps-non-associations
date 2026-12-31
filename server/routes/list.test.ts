@@ -34,7 +34,7 @@ import {
   nathanLost,
   mockMovePrisoner,
 } from '../data/testData/offenderSearch'
-import { mockGetUserByUsername } from '../data/testData/manageUsers'
+import { mockGetPrisonUsersByUsernames } from '../data/testData/manageUsers'
 import { mockRestClientError } from '../data/testData/restClientError'
 import { type ListData, type Table, threeTables, twoTables } from '../forms/list'
 
@@ -91,7 +91,7 @@ describe('Non-associations list page', () => {
           expect(res.text).not.toContain('Jones, David')
           expect(offenderSearchClient.getPrisoner).toHaveBeenCalledTimes(1)
           expect(nonAssociationsApi.listNonAssociations).not.toHaveBeenCalled()
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
         })
     })
 
@@ -103,14 +103,14 @@ describe('Non-associations list page', () => {
           expect(res.text).not.toContain('Jones, David')
           expect(offenderSearchClient.getPrisoner).toHaveBeenCalledTimes(1)
           expect(nonAssociationsApi.listNonAssociations).not.toHaveBeenCalled()
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
         })
     })
   })
 
   describe('link to key prisoner profile', () => {
     beforeEach(() => {
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     it('should show when the user has permission', () => {
@@ -148,7 +148,7 @@ describe('Non-associations list page', () => {
 
   describe('should show key prisoner location', () => {
     beforeEach(() => {
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     describe('when they’re being transferred', () => {
@@ -336,7 +336,7 @@ describe('Non-associations list page', () => {
 
   describe('listing non-associations for a prisoner', () => {
     beforeEach(() => {
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     class ExpectNonAssociationList {
@@ -391,14 +391,15 @@ describe('Non-associations list page', () => {
 
         // staff lookups
         if (!this.closed) {
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'cde87s')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, ['ABC12A', 'CDE87S'])
         } else {
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(3)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'cde87s')
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'lev79n')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, [
+            'ABC12A',
+            'LEV79N',
+            'CDE87S',
+          ])
         }
 
         // table
@@ -713,7 +714,7 @@ describe('Non-associations list page', () => {
 
   describe('sorting non-associations for a prisoner', () => {
     beforeEach(() => {
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
     })
 
     type SortBySubset = Exclude<SortBy, 'WHEN_CREATED' | 'FIRST_NAME' | 'PRISONER_NUMBER' | 'PRISON_ID'>
@@ -896,7 +897,7 @@ describe('Non-associations list page', () => {
     })
 
     it('should preserve other tables’ sorting options', () => {
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
       nonAssociationsApi.listNonAssociations.mockResolvedValueOnce(
         mockNonAssociationsList(prisoner, [
           { prisoner: fredMills },
@@ -953,7 +954,7 @@ describe('Non-associations list page', () => {
   describe('should show count of non-associations in tabs', () => {
     it('when listing open non-associations', () => {
       nonAssociationsApi.listNonAssociations.mockResolvedValueOnce(davidJones2OpenNonAssociations)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber))
@@ -961,7 +962,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
 
           expect(res.text).toContain('Open (2 records)')
           expect(res.text).toContain('Closed (0 records)')
@@ -970,7 +971,7 @@ describe('Non-associations list page', () => {
 
     it('when listing closed non-associations', () => {
       nonAssociationsApi.listNonAssociations.mockResolvedValueOnce(davidJones2ClosedNonAssociations)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber, true))
@@ -978,7 +979,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(3)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
 
           expect(res.text).toContain('Open (1 record)')
           expect(res.text).toContain('Closed (2 records)')
@@ -996,7 +997,7 @@ describe('Non-associations list page', () => {
 
     it('when listing open non-associations', () => {
       nonAssociationsApi.listNonAssociations.mockResolvedValueOnce(davidJones1OpenNonAssociation)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber))
@@ -1015,7 +1016,7 @@ describe('Non-associations list page', () => {
 
     it('when listing closed non-associations', () => {
       nonAssociationsApi.listNonAssociations.mockResolvedValueOnce(davidJones1ClosedNonAssociation)
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber, true))
@@ -1042,7 +1043,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).not.toHaveBeenCalled()
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           expect(res.text).toContain('There is a problem')
           expect(res.text).not.toContain('app-sortable-table')
@@ -1057,7 +1058,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).not.toHaveBeenCalled()
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           expect(res.text).toContain('There is a problem')
           expect(res.text).not.toContain('app-sortable-table')
@@ -1078,7 +1079,7 @@ describe('Non-associations list page', () => {
           }
         }),
       })
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber))
@@ -1087,8 +1088,8 @@ describe('Non-associations list page', () => {
         .expect(() => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
           // system usernames are not looked up
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, ['ABC12A'])
         })
     })
 
@@ -1104,7 +1105,7 @@ describe('Non-associations list page', () => {
           }
         }),
       })
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber, true))
@@ -1113,9 +1114,8 @@ describe('Non-associations list page', () => {
         .expect(() => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
           // system usernames are not looked up
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'lev79n')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, ['ABC12A', 'LEV79N'])
         })
     })
   })
@@ -1132,7 +1132,7 @@ describe('Non-associations list page', () => {
           }
         }),
       })
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber))
@@ -1140,8 +1140,8 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(() => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, ['ABC12A'])
         })
     })
 
@@ -1156,7 +1156,7 @@ describe('Non-associations list page', () => {
           }
         }),
       })
-      manageUsersApi.getUserByUsername.mockImplementation(mockGetUserByUsername)
+      manageUsersApi.getPrisonUsersByUsernames.mockImplementation(mockGetPrisonUsersByUsernames)
 
       return request(app)
         .get(routeUrls.list(prisonerNumber, true))
@@ -1164,9 +1164,8 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(() => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledTimes(2)
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'abc12a')
-          expect(manageUsersApi.getUserByUsername).toHaveBeenCalledWith(mockSystemToken, 'lev79n')
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+          expect(manageUsersApi.getPrisonUsersByUsernames).toHaveBeenCalledWith(mockSystemToken, ['ABC12A', 'LEV79N'])
         })
     })
   })
@@ -1181,7 +1180,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           // message
           expect(res.text).toContain('David Jones has no open non-associations')
@@ -1203,7 +1202,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           // message
           expect(res.text).toContain('David Jones has no closed non-associations')
@@ -1229,7 +1228,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           // message
           expect(res.text).toContain('Non-associations could not be loaded')
@@ -1247,7 +1246,7 @@ describe('Non-associations list page', () => {
         .expect('Content-Type', /html/)
         .expect(res => {
           expect(nonAssociationsApi.listNonAssociations).toHaveBeenCalledTimes(1)
-          expect(manageUsersApi.getUserByUsername).not.toHaveBeenCalled()
+          expect(manageUsersApi.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
           // message
           expect(res.text).toContain('Non-associations could not be loaded')
